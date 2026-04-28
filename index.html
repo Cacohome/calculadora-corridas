@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Corridas</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #fff;
+      padding: 18px;
+    }
+    .app {
+      max-width: 430px;
+      margin: 0 auto;
+      background: #111827;
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 12px 35px rgba(0,0,0,.35);
+    }
+    h1 {
+      font-size: 24px;
+      margin: 0 0 6px;
+      text-align: center;
+    }
+    .sub {
+      text-align: center;
+      color: #cbd5e1;
+      margin-bottom: 22px;
+      font-size: 14px;
+    }
+    label {
+      display: block;
+      margin: 14px 0 6px;
+      color: #e5e7eb;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    input {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 14px;
+      font-size: 18px;
+      background: #f8fafc;
+      color: #111827;
+      outline: none;
+    }
+    button {
+      width: 100%;
+      margin-top: 20px;
+      padding: 16px;
+      border: none;
+      border-radius: 16px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #fff;
+      background: #22c55e;
+      cursor: pointer;
+    }
+    .result {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 18px;
+      background: #1f2937;
+      text-align: center;
+    }
+    .decision {
+      font-size: 28px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    .good { color: #22c55e; }
+    .medium { color: #facc15; }
+    .bad { color: #ef4444; }
+    .info {
+      font-size: 16px;
+      line-height: 1.55;
+      color: #e5e7eb;
+    }
+    .mini {
+      margin-top: 16px;
+      font-size: 13px;
+      color: #94a3b8;
+      text-align: center;
+      line-height: 1.45;
+    }
+    .reset {
+      background: #334155;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Calculadora de Corridas</h1>
+    <div class="sub">Uber / 99 — saiba se vale aceitar</div>
+
+    <label>Valor da corrida (R$)</label>
+    <input id="valor" type="number" inputmode="decimal" placeholder="Ex: 22.50" />
+
+    <label>Km da corrida</label>
+    <input id="kmCorrida" type="number" inputmode="decimal" placeholder="Ex: 10" />
+
+    <label>Km até buscar o passageiro</label>
+    <input id="kmBusca" type="number" inputmode="decimal" placeholder="Ex: 2.5" />
+
+    <label>Tempo estimado total (minutos)</label>
+    <input id="tempo" type="number" inputmode="decimal" placeholder="Ex: 25" />
+
+    <button onclick="calcular()">Calcular agora</button>
+    <button class="reset" onclick="limpar()">Limpar</button>
+
+    <div id="resultado" class="result" style="display:none;"></div>
+
+    <div class="mini">
+      Regra usada: abaixo de R$1,30/km é ruim, entre R$1,30 e R$1,69/km é médio, R$1,70/km ou mais é bom. Também considera o valor por hora.
+    </div>
+  </div>
+
+  <script>
+    function n(id) {
+      return parseFloat(document.getElementById(id).value.replace(',', '.')) || 0;
+    }
+
+    function calcular() {
+      const valor = n('valor');
+      const kmCorrida = n('kmCorrida');
+      const kmBusca = n('kmBusca');
+      const tempo = n('tempo');
+      const totalKm = kmCorrida + kmBusca;
+      const resultado = document.getElementById('resultado');
+
+      if (valor <= 0 || totalKm <= 0) {
+        resultado.style.display = 'block';
+        resultado.innerHTML = '<div class="decision bad">Preencha os dados</div><div class="info">Coloque pelo menos o valor da corrida e os km.</div>';
+        return;
+      }
+
+      const valorPorKm = valor / totalKm;
+      const valorPorHora = tempo > 0 ? (valor / tempo) * 60 : 0;
+
+      let decisao = '';
+      let classe = '';
+      let texto = '';
+
+      if (valorPorKm >= 1.70 && (valorPorHora >= 35 || tempo === 0)) {
+        decisao = '✅ ACEITAR';
+        classe = 'good';
+        texto = 'Corrida boa. Está pagando bem por km e tende a compensar.';
+      } else if (valorPorKm >= 1.30) {
+        decisao = '⚠️ PENSAR';
+        classe = 'medium';
+        texto = 'Corrida mediana. Aceite se estiver perto, horário fraco ou indo para uma região boa.';
+      } else {
+        decisao = '❌ RECUSAR';
+        classe = 'bad';
+        texto = 'Corrida fraca. Está pagando pouco pelo deslocamento total.';
+      }
+
+      resultado.style.display = 'block';
+      resultado.innerHTML = `
+        <div class="decision ${classe}">${decisao}</div>
+        <div class="info">
+          <strong>R$ por km:</strong> R$ ${valorPorKm.toFixed(2).replace('.', ',')}<br>
+          <strong>Km total:</strong> ${totalKm.toFixed(1).replace('.', ',')} km<br>
+          ${tempo > 0 ? `<strong>Estimativa por hora:</strong> R$ ${valorPorHora.toFixed(2).replace('.', ',')}<br>` : ''}
+          <br>${texto}
+        </div>
+      `;
+    }
+
+    function limpar() {
+      ['valor','kmCorrida','kmBusca','tempo'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('resultado').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
